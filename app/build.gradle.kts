@@ -9,11 +9,11 @@ android {
 
     defaultConfig {
         applicationId = "com.oyd.hisensehub"
-        minSdk = 19          // 向下兼容至 Android 4.4 (KitKat)
+        minSdk = 19          // 完美兼容 Android 4.4+
         targetSdk = 33
         versionCode = 1
         versionName = "1.0.0-legacy"
-        multiDexEnabled = true // 老系统方法数超65535必须开启分包
+        multiDexEnabled = true
     }
 
     compileOptions {
@@ -27,24 +27,25 @@ android {
 
 dependencies {
     implementation("androidx.multidex:multidex:2.0.1")
-    implementation("androidx.appcompat:appcompat:1.6.1")
-    implementation("androidx.recyclerview:recyclerview:1.3.1")
+    // 全部锁定为完美支持 API 19 (Android 4.4) 的经典版本，杜绝 minSdk 冲突
+    implementation("androidx.appcompat:appcompat:1.4.2")
+    implementation("androidx.recyclerview:recyclerview:1.2.1")
     implementation("androidx.cardview:cardview:1.0.0")
 
-    // 轻量图片加载 (兼容 Android 4.4)
-    implementation("com.github.bumptech.glide:glide:4.15.1")
+    // Glide 4.13.2 (支持 API 19)
+    implementation("com.github.bumptech.glide:glide:4.13.2")
 
-    // ExoPlayer 2.18.7 (最后一个完美支持 API 19 的经典版本)
-    val exoVersion = "2.18.7"
+    // ExoPlayer 2.16.1 (不强制要求 API 21 的稳定版本)
+    val exoVersion = "2.16.1"
     implementation("com.google.android.exoplayer:exoplayer-core:$exoVersion")
     implementation("com.google.android.exoplayer:exoplayer-ui:$exoVersion")
     implementation("com.google.android.exoplayer:extension-okhttp:$exoVersion")
 
-    // OkHttp 3.12.x (专门支持 Android 4.4 的官方 LTS 长期支持分支)
+    // OkHttp 3.12.13 (官方 Android 4.4 专属长期支持版)
     implementation("com.squareup.okhttp3:okhttp:3.12.13")
-    implementation("com.google.code.gson:gson:2.10.1")
+    implementation("com.google.code.gson:gson:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4")
 
-    // 极轻量内置 HTTP 服务 (用于手机扫码/网页给电视推送配置)
+    // 内置手机网页配置服务器
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 }
