@@ -4,14 +4,14 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import com.google.gson.JsonParser
 import fi.iki.elonen.NanoHTTPD
-import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
-import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 
 data class MediaItem(
     val title: String,
-    val source: String, // "Emby" 或 "Alist"
+    val source: String,
     val posterUrl: String,
     val streamUrl: String,
     val overview: String = ""
@@ -45,7 +45,6 @@ class ConfigManager(context: Context) {
         set(v) = prefs.edit().putString("tmdb_key", v).apply()
 }
 
-// 内置手机扫码/网页推送配置服务
 class WebConfigServer(port: Int, private val cfg: ConfigManager, private val onSaved: () -> Unit) : NanoHTTPD(port) {
     override fun serve(session: IHTTPSession): Response {
         if (session.method == Method.POST) {
@@ -87,6 +86,7 @@ class WebConfigServer(port: Int, private val cfg: ConfigManager, private val onS
 
 object MediaRepository {
     private val client = NetworkHelper.getClient()
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
     fun fetchAllMedia(cfg: ConfigManager): List<MediaItem> {
         val list = mutableListOf<MediaItem>()
@@ -106,7 +106,7 @@ object MediaRepository {
             val authReq = Request.Builder()
                 .url("${cfg.embyUrl}/emby/Users/AuthenticateByName")
                 .addHeader("X-Emby-Authorization", "MediaBrowser Client=\"HisenseHub\", Device=\"HisenseTV\", DeviceId=\"hisense-01\", Version=\"1.0\"")
-                .post(RequestBody.create(MediaType.parse("application/json"), authJson))
+                .post(authJson.toRequestBody(jsonMediaType))
                 .build()
             val authResp = client.newCall(authReq).execute().body?.string() ?: return emptyList()
             val authObj = JsonParser.parseString(authResp).asJsonObject
@@ -139,7 +139,7 @@ object MediaRepository {
             val bodyJson = """{"path":"${cfg.alistPath}","password":"","page":1,"per_page":40,"refresh":false}"""
             val req = Request.Builder()
                 .url("${cfg.alistUrl}/api/fs/list")
-                .post(RequestBody.create(MediaType.parse("application/json"), bodyJson))
+                .post(bodyJson.toRequestBody(jsonMediaType))
                 .build()
             val resp = client.newCall(req).execute().body?.string() ?: return emptyList()
             val content = JsonParser.parseString(resp).asJsonObject
@@ -182,9 +182,6 @@ object MediaRepository {
     fun getLocalIpAddress(context: Context): String {
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val ip = wm.connectionInfo.ipAddress
-        return String.format("%d.%d.%d.%d", ip and 0xff, ip shr 8 and 0xff, ip shr 16 and 0xff, ip shr 24 and 0xff)
-    }
-}
         return String.format("%d.%d.%d.%d", ip and 0xff, ip shr 8 and 0xff, ip shr 16 and 0xff, ip shr 24 and 0xff)
     }
 }
