@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 强行覆盖所有第三方库对高版本安卓的限制，死磕兼容 Android 4.4 -->
+    <uses-sdk tools:overrideLibrary="androidx.appcompat,androidx.appcompat.resources,androidx.emoji2,androidx.emoji2.viewshelper,androidx.startup,androidx.lifecycle.process,androidx.recyclerview,androidx.cardview,androidx.media,com.google.android.exoplayer2.core,com.google.android.exoplayer2.ui,com.google.android.exoplayer2.ext.okhttp" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
