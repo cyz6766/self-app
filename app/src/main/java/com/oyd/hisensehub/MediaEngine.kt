@@ -2,7 +2,6 @@ package com.oyd.hisensehub
 
 import android.content.Context
 import android.net.wifi.WifiManager
-import com.google.gson.Gson
 import com.google.gson.JsonParser
 import fi.iki.elonen.NanoHTTPD
 import okhttp3.MediaType
@@ -109,7 +108,7 @@ object MediaRepository {
                 .addHeader("X-Emby-Authorization", "MediaBrowser Client=\"HisenseHub\", Device=\"HisenseTV\", DeviceId=\"hisense-01\", Version=\"1.0\"")
                 .post(RequestBody.create(MediaType.parse("application/json"), authJson))
                 .build()
-            val authResp = client.newCall(authReq).execute().body()?.string() ?: return emptyList()
+            val authResp = client.newCall(authReq).execute().body?.string() ?: return emptyList()
             val authObj = JsonParser.parseString(authResp).asJsonObject
             val token = authObj.get("AccessToken").asString
             val userId = authObj.getAsJsonObject("User").get("Id").asString
@@ -117,7 +116,7 @@ object MediaRepository {
             val itemsReq = Request.Builder()
                 .url("${cfg.embyUrl}/emby/Users/$userId/Items?Recursive=true&IncludeItemTypes=Movie,Episode&SortBy=DateCreated&SortOrder=Descending&Limit=30&api_key=$token")
                 .build()
-            val itemsResp = client.newCall(itemsReq).execute().body()?.string() ?: return emptyList()
+            val itemsResp = client.newCall(itemsReq).execute().body?.string() ?: return emptyList()
             val itemsArray = JsonParser.parseString(itemsResp).asJsonObject.getAsJsonArray("Items")
 
             for (el in itemsArray) {
@@ -142,7 +141,7 @@ object MediaRepository {
                 .url("${cfg.alistUrl}/api/fs/list")
                 .post(RequestBody.create(MediaType.parse("application/json"), bodyJson))
                 .build()
-            val resp = client.newCall(req).execute().body()?.string() ?: return emptyList()
+            val resp = client.newCall(req).execute().body?.string() ?: return emptyList()
             val content = JsonParser.parseString(resp).asJsonObject
                 .getAsJsonObject("data").getAsJsonArray("content")
 
@@ -171,7 +170,7 @@ object MediaRepository {
             val req = Request.Builder()
                 .url("https://api.themoviedb.org/3/search/multi?api_key=$apiKey&language=zh-CN&query=$query")
                 .build()
-            val resp = client.newCall(req).execute().body()?.string() ?: return ""
+            val resp = client.newCall(req).execute().body?.string() ?: return ""
             val results = JsonParser.parseString(resp).asJsonObject.getAsJsonArray("results")
             if (results.size() > 0) {
                 val posterPath = results[0].asJsonObject.get("poster_path")?.asString ?: ""
@@ -183,6 +182,9 @@ object MediaRepository {
     fun getLocalIpAddress(context: Context): String {
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val ip = wm.connectionInfo.ipAddress
+        return String.format("%d.%d.%d.%d", ip and 0xff, ip shr 8 and 0xff, ip shr 16 and 0xff, ip shr 24 and 0xff)
+    }
+}
         return String.format("%d.%d.%d.%d", ip and 0xff, ip shr 8 and 0xff, ip shr 16 and 0xff, ip shr 24 and 0xff)
     }
 }
