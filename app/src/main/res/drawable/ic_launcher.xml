@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <solid android:color="#FF0033" />
+            <size android:width="108dp" android:height="108dp" />
+        </shape>
+    </item>
+    <!-- letter C hint: white vertical bar -->
+    <item android:left="20dp" android:top="30dp" android:right="78dp" android:bottom="30dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="6dp" />
+            <solid android:color="#FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="20dp" android:top="30dp" android:right="62dp" android:bottom="68dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="6dp" />
+            <solid android:color="#FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="20dp" android:top="68dp" android:right="62dp" android:bottom="30dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="6dp" />
+            <solid android:color="#FFFFFF" />
+        </shape>
+    </item>
+    <!-- play triangle: rotated square, left half covered by red -->
+    <item android:left="52dp" android:top="36dp" android:right="20dp" android:bottom="36dp">
+        <rotate android:fromDegrees="45" android:toDegrees="45" android:pivotX="50%" android:pivotY="50%">
+            <shape android:shape="rectangle">
+                <solid android:color="#FFFFFF" />
+            </shape>
+        </rotate>
+    </item>
+    <item android:left="52dp" android:top="0dp" android:right="38dp" android:bottom="0dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FF0033" />
+        </shape>
+    </item>
+</layer-list>

@@ -50,24 +50,3 @@ dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 }
 
-// 构建时自己画启动图标：红色圆角矩形 + 白色播放三角（仿视频 App 风格，非任何品牌原图）
-tasks.register("generateLauncherIcon") {
-    doLast {
-        val sizes = mapOf("mipmap-mdpi" to 48, "mipmap-hdpi" to 72, "mipmap-xhdpi" to 96, "mipmap-xxhdpi" to 144, "mipmap-xxxhdpi" to 192)
-        for ((dir, size) in sizes) {
-            val img = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-            val g = img.createGraphics()
-            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
-            g.color = java.awt.Color(0xFF, 0x00, 0x33)
-            val r = size / 4
-            g.fillRoundRect(0, 0, size, size, r, r)
-            g.color = java.awt.Color.WHITE
-            val cx = size / 2; val cy = size / 2; val w = size / 4; val h = size / 3
-            g.fillPolygon(intArrayOf(cx - w / 2, cx - w / 2, cx + w), intArrayOf(cy - h / 2, cy + h / 2, cy), 3)
-            g.dispose()
-            val outDir = project.file("src/main/res/$dir"); outDir.mkdirs()
-            javax.imageio.ImageIO.write(img, "png", java.io.File(outDir, "ic_launcher.png"))
-        }
-    }
-}
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn("generateLauncherIcon") }

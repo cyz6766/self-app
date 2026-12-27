@@ -16,7 +16,7 @@
         android:name="androidx.multidex.MultiDexApplication"
         android:allowBackup="true"
         android:label="CTV"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_launcher"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="true">
 
