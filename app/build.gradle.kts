@@ -70,4 +70,4 @@ tasks.register("generateLauncherIcon") {
         }
     }
 }
-tasks.named("preBuild") { dependsOn("generateLauncherIcon") }
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn("generateLauncherIcon") }
