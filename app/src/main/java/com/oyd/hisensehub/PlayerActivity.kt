@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.TextView
+import android.view.Gravity
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.MediaItem
@@ -14,6 +16,10 @@ import com.google.android.exoplayer2.ui.StyledPlayerView
 
 class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
+    private var chNames: List<String> = emptyList()
+    private var chUrls: List<String> = emptyList()
+    private var chIndex: Int = -1
+    private lateinit var titleOverlay: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,7 +40,18 @@ class PlayerActivity : AppCompatActivity() {
             player = this@PlayerActivity.player
         }
 
-        setContentView(FrameLayout(this).apply { addView(playerView) })
+        titleOverlay = TextView(this).apply {
+            text = intent.getStringExtra("title") ?: ""
+            setTextColor(Color.WHITE); textSize = 24f
+            setBackgroundColor(Color.parseColor("#66000000"))
+            setPadding(32, 16, 32, 16)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START)
+        }
+        chNames = intent.getStringArrayListExtra("ch_names") ?: emptyList()
+        chUrls = intent.getStringArrayListExtra("ch_urls") ?: emptyList()
+        chIndex = intent.getIntExtra("ch_index", -1)
+        setContentView(FrameLayout(this).apply { addView(playerView); addView(titleOverlay) })
 
         player?.setMediaItem(MediaItem.fromUri(videoUrl))
         player?.prepare()
@@ -53,12 +70,26 @@ class PlayerActivity : AppCompatActivity() {
                 p.seekTo((p.currentPosition - 15_000).coerceAtLeast(0))
                 return true
             }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                if (chUrls.isNotEmpty()) switchChannel((chIndex - 1 + chUrls.size) % chUrls.size); return true
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                if (chUrls.isNotEmpty()) switchChannel((chIndex + 1) % chUrls.size); return true
+            }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                 if (p.isPlaying) p.pause() else p.play()
                 return true
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun switchChannel(idx: Int) {
+        chIndex = idx
+        titleOverlay.text = chNames.getOrElse(idx) { "" }
+        player?.setMediaItem(MediaItem.fromUri(chUrls[idx]))
+        player?.prepare()
+        player?.playWhenReady = true
     }
 
     override fun onDestroy() {
