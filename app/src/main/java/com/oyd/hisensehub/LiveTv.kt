@@ -78,20 +78,20 @@ class LiveActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0E1013"))
-            setPadding(40, 28, 40, 24)
+            setBackgroundColor(Color.parseColor("#0B0D10"))
+            setPadding(48, 36, 48, 32)
         }
         titleText = TextView(this).apply {
-            text = "📺 直播  加载中…"
-            setTextColor(Color.WHITE); textSize = 22f
-            setPadding(0, 0, 0, 18)
+            text = "CTV 直播  加载中…"
+            setTextColor(Color.WHITE); textSize = 24f
+            setPadding(8, 0, 0, 26)
         }
         root.addView(titleText)
 
         val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        groupList = ListView(this).apply { divider = null; selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT) }
-        channelList = ListView(this).apply { divider = null; selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT) }
-        body.addView(groupList, LinearLayout.LayoutParams(320, ViewGroup.LayoutParams.MATCH_PARENT))
+        groupList = ListView(this).apply { divider = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); dividerHeight = 12; selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); setPadding(0,0,24,0); clipToPadding = false }
+        channelList = ListView(this).apply { divider = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); dividerHeight = 12; selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT) }
+        body.addView(groupList, LinearLayout.LayoutParams(360, ViewGroup.LayoutParams.MATCH_PARENT))
         body.addView(channelList, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
@@ -116,9 +116,9 @@ class LiveActivity : AppCompatActivity() {
             }
             channels = LiveParser.parse(text)
             if (channels.isEmpty()) {
-                titleText.text = "📺 直播  源加载失败，检查网络或在配置页改源地址"
+                titleText.text = "CTV 直播  源加载失败，检查网络或在配置页改源地址"
             } else {
-                titleText.text = "📺 直播  共 ${channels.size} 个频道  ·  长按/菜单键收藏"
+                titleText.text = "CTV 直播  共 ${channels.size} 个频道  ·  长按/菜单键收藏"
             }
             refreshGroups()
         }
@@ -175,14 +175,19 @@ class LiveActivity : AppCompatActivity() {
         override fun getView(pos: Int, convertView: android.view.View?, parent: ViewGroup?): android.view.View {
             val tv = (convertView as? TextView) ?: TextView(this@LiveActivity)
             tv.text = rows[pos]
-            tv.textSize = if (big) 20f else 18f
-            tv.setTextColor(Color.parseColor("#E8EAED"))
+            tv.textSize = if (big) 21f else 19f
+            tv.setTextColor(Color.parseColor("#C9CDD3"))
             tv.gravity = Gravity.CENTER_VERTICAL
-            tv.setPadding(24, 18, 24, 18)
+            tv.setPadding(32, 26, 32, 26)
             tv.isFocusable = true
+            fun pill(color: String) = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 20f
+                setColor(Color.parseColor(color))
+            }
+            tv.background = pill("#15181D")
             tv.setOnFocusChangeListener { v, hasFocus ->
-                v.setBackgroundColor(if (hasFocus) Color.parseColor("#1F6FEB") else Color.TRANSPARENT)
-                (v as TextView).setTextColor(if (hasFocus) Color.WHITE else Color.parseColor("#E8EAED"))
+                v.background = pill(if (hasFocus) "#2E4A62" else "#15181D")
+                (v as TextView).setTextColor(if (hasFocus) Color.WHITE else Color.parseColor("#C9CDD3"))
             }
             return tv
         }
