@@ -40,6 +40,10 @@ class ConfigManager(context: Context) {
         get() = prefs.getString("alist_path", "/") ?: "/"
         set(v) = prefs.edit().putString("alist_path", v).apply()
 
+    var liveUrl: String
+        get() = prefs.getString("live_url", "https://tv.oyd530.de5.net/diyp.txt") ?: "https://tv.oyd530.de5.net/diyp.txt"
+        set(v) = prefs.edit().putString("live_url", v.trim()).apply()
+
     var tmdbKey: String
         get() = prefs.getString("tmdb_key", "") ?: ""
         set(v) = prefs.edit().putString("tmdb_key", v).apply()
@@ -57,6 +61,7 @@ class WebConfigServer(port: Int, private val cfg: ConfigManager, private val onS
             cfg.alistUrl = params["alist_url"] ?: ""
             cfg.alistPath = params["alist_path"] ?: "/"
             cfg.tmdbKey = params["tmdb_key"] ?: ""
+            cfg.liveUrl = params["live_url"]?.ifEmpty { "https://tv.oyd530.de5.net/diyp.txt" } ?: cfg.liveUrl
             onSaved()
             return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8",
                 "<h2 style='font-family:sans-serif;text-align:center;margin-top:50px;'>✅ 配置已同步到海信电视！请看电视屏幕。</h2>")
@@ -77,6 +82,8 @@ class WebConfigServer(port: Int, private val cfg: ConfigManager, private val onS
             <label>Alist 地址 (局域网IP或域名):</label><input name="alist_url" value="${cfg.alistUrl}" placeholder="http://192.168.1.x:5244">
             <label>Alist 影视目录路径:</label><input name="alist_path" value="${cfg.alistPath}" placeholder="/阿里云盘/电影">
             <label>TMDB API Key (可选，用于Alist刮削海报):</label><input name="tmdb_key" value="${cfg.tmdbKey}">
+            <hr style="border-color:#333;margin:20px 0;">
+            <label>直播源地址 (txt/m3u):</label><input name="live_url" value="${cfg.liveUrl}">
             <button type="submit">保存并同步到电视</button>
             </form></body></html>
         """.trimIndent()
