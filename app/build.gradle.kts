@@ -50,3 +50,28 @@ dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 }
 
+
+// Build-time launcher icon drawn by us: red rounded square, white letter C + play triangle
+val generateLauncherIcon = tasks.register("generateLauncherIcon") {
+    doLast {
+        val sizes = mapOf("mipmap-mdpi" to 48, "mipmap-hdpi" to 72, "mipmap-xhdpi" to 96, "mipmap-xxhdpi" to 144, "mipmap-xxxhdpi" to 192)
+        for ((dir, size) in sizes) {
+            val img = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            val g = img.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+            g.color = java.awt.Color(255, 0, 51)
+            g.fillRoundRect(0, 0, size, size, size / 4, size / 4)
+            g.color = java.awt.Color.WHITE
+            g.stroke = java.awt.BasicStroke(size / 9f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND)
+            val m = size / 5
+            g.drawArc(m, m, size - 2 * m, size - 2 * m, 55, 250)
+            val cx = size * 55 / 100; val cy = size / 2; val w = size / 5; val h = size / 3
+            g.fillPolygon(intArrayOf(cx - w / 2, cx - w / 2, cx + w), intArrayOf(cy - h / 2, cy + h / 2, cy), 3)
+            g.dispose()
+            val outDir = project.file("src/main/res/" + dir)
+            outDir.mkdirs()
+            javax.imageio.ImageIO.write(img, "png", java.io.File(outDir, "ic_launcher.png"))
+        }
+    }
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Resources") }.configureEach { dependsOn(generateLauncherIcon) }
