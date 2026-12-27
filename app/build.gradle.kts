@@ -65,7 +65,7 @@ tasks.register("generateLauncherIcon") {
             val cx = size / 2; val cy = size / 2; val w = size / 4; val h = size / 3
             g.fillPolygon(intArrayOf(cx - w / 2, cx - w / 2, cx + w), intArrayOf(cy - h / 2, cy + h / 2, cy), 3)
             g.dispose()
-            val outDir = file("src/main/res/$dir"); outDir.mkdirs()
+            val outDir = project.file("src/main/res/$dir"); outDir.mkdirs()
             javax.imageio.ImageIO.write(img, "png", java.io.File(outDir, "ic_launcher.png"))
         }
     }
