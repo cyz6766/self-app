@@ -36,7 +36,20 @@ class MainActivity : AppCompatActivity() {
             textSize = 18f
             setPadding(0, 0, 0, 24)
         }
-        root.addView(statusText)
+        val topBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val liveBtn = Button(this).apply {
+            text = "📺 直播"
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#1F6FEB"))
+            isFocusable = true
+            setOnClickListener { startActivity(Intent(this@MainActivity, LiveActivity::class.java)) }
+            setOnFocusChangeListener { v, f -> v.setBackgroundColor(Color.parseColor(if (f) "#00A8FF" else "#1F6FEB")) }
+        }
+        topBar.addView(liveBtn, LinearLayout.LayoutParams(260, 90))
+        statusText.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        topBar.addView(statusText)
+        root.addView(topBar)
 
         recyclerView = RecyclerView(this).apply {
             layoutManager = GridLayoutManager(this@MainActivity, 5) // 一排5张海报
