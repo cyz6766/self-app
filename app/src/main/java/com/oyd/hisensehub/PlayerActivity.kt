@@ -19,6 +19,7 @@ import android.view.Gravity
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.MediaItem
+import com.google.android.exoplayer2.DefaultLoadControl
 import com.google.android.exoplayer2.ext.okhttp.OkHttpDataSource
 import com.google.android.exoplayer2.source.DefaultMediaSourceFactory
 import com.google.android.exoplayer2.ui.StyledPlayerView
@@ -52,13 +53,20 @@ class PlayerActivity : AppCompatActivity() {
         val dataSourceFactory = OkHttpDataSource.Factory(NetworkHelper.getClient())
             .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
 
+        // 直播快速起播：小缓冲、切台后尽快出画
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(5_000, 30_000, 800, 1_500)
+            .build()
         player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .setLoadControl(loadControl)
             .build()
 
         val playerView = StyledPlayerView(this).apply {
             setBackgroundColor(Color.BLACK)
             player = this@PlayerActivity.player
+            setKeepContentOnPlayerReset(true) // 切台保留上一帧，不黑屏闪烁
+            useController = false
         }
 
         titleOverlay = TextView(this).apply { visibility = View.GONE }
@@ -104,7 +112,12 @@ class PlayerActivity : AppCompatActivity() {
         })
         showInfo()
 
-        player?.setMediaItem(MediaItem.fromUri(videoUrl))
+        if (chUrls.isNotEmpty() && chIndex in chUrls.indices) {
+            // 全频道进播放列表，播放器自动预加载下一台，切台近乎无缝
+            player?.setMediaItems(chUrls.map { MediaItem.fromUri(it) }, chIndex, 0L)
+        } else {
+            player?.setMediaItem(MediaItem.fromUri(videoUrl))
+        }
         player?.prepare()
         player?.playWhenReady = true
     }
@@ -154,8 +167,12 @@ class PlayerActivity : AppCompatActivity() {
     private fun switchChannel(idx: Int) {
         chIndex = idx
         showInfo()
-        player?.setMediaItem(MediaItem.fromUri(chUrls[idx]))
-        player?.prepare()
+        if (player?.mediaItemCount == chUrls.size) {
+            player?.seekTo(idx, 0L)
+        } else {
+            player?.setMediaItem(MediaItem.fromUri(chUrls[idx]))
+            player?.prepare()
+        }
         player?.playWhenReady = true
     }
 

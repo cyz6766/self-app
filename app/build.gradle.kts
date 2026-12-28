@@ -11,8 +11,8 @@ android {
         applicationId = "com.oyd.hisensehub"
         minSdk = 19          // 完美兼容 Android 4.4+
         targetSdk = 33
-        versionCode = 4
-        versionName = "1.3.0-ctv"
+        versionCode = 5
+        versionName = "1.3.1-ctv"
         multiDexEnabled = true
     }
 
