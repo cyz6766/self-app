@@ -8,6 +8,8 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.widget.*
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
 import okhttp3.Request
@@ -50,16 +52,18 @@ object LiveParser {
     }
 }
 
+
 class LiveActivity : AppCompatActivity() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var cfg: ConfigManager
     private lateinit var titleText: TextView
-    private lateinit var groupList: ListView
+    private lateinit var tabRow: LinearLayout
     private lateinit var channelList: ListView
     private var channels: List<Channel> = emptyList()
     private var groups: List<String> = emptyList()
     private var currentGroup = "全部"
     private var shown: List<Channel> = emptyList()
+    private val tabViews = mutableListOf<TextView>()
 
     private val favPrefs by lazy { getSharedPreferences("live_fav", Context.MODE_PRIVATE) }
     private fun favorites(): MutableSet<String> =
@@ -72,36 +76,54 @@ class LiveActivity : AppCompatActivity() {
         refreshGroups()
     }
 
+    private fun pill(color: String, radius: Float = 16f) = GradientDrawable().apply {
+        cornerRadius = radius; setColor(Color.parseColor(color))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cfg = ConfigManager(this)
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B0D10"))
-            setPadding(48, 36, 48, 32)
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#14161C"), Color.parseColor("#07080B")))
+            setPadding(56, 40, 56, 36)
         }
+        // 顶栏：红色标 + 标题 + 频道数
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply {
+            text = "▶"; setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER
+            background = pill("#E50914", 14f); setPadding(22, 10, 22, 10)
+        })
         titleText = TextView(this).apply {
-            text = "CTV 直播  加载中…"
-            setTextColor(Color.WHITE); textSize = 24f
-            setPadding(8, 0, 0, 26)
+            text = "  CTV 直播"; setTextColor(Color.WHITE); textSize = 27f
+            typeface = Typeface.DEFAULT_BOLD
         }
-        root.addView(titleText)
+        header.addView(titleText)
+        header.addView(TextView(this).apply {
+            text = "   长按 / 菜单键收藏 · 播放时数字键选台"
+            setTextColor(Color.parseColor("#8A8F98")); textSize = 15f
+        })
+        root.addView(header)
 
-        val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        groupList = ListView(this).apply { divider = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); dividerHeight = 12; selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); setPadding(0,0,24,0); clipToPadding = false }
-        channelList = ListView(this).apply { divider = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT); dividerHeight = 12; selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT) }
-        body.addView(groupList, LinearLayout.LayoutParams(360, ViewGroup.LayoutParams.MATCH_PARENT))
-        body.addView(channelList, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // 分组横向页签
+        tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 30, 0, 22) }
+        val tabScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false; addView(tabRow)
+        }
+        root.addView(tabScroll)
+
+        channelList = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            dividerHeight = 10
+            selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            clipToPadding = false
+        }
+        root.addView(channelList, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
 
-        groupList.setOnItemClickListener { _, _, pos, _ ->
-            currentGroup = groups[pos]; showChannels()
-        }
         channelList.setOnItemClickListener { _, _, pos, _ -> play(pos) }
         channelList.setOnItemLongClickListener { _, _, pos, _ -> toggleFavorite(shown[pos]); true }
-
         load()
     }
 
@@ -115,11 +137,8 @@ class LiveActivity : AppCompatActivity() {
                 } catch (e: Exception) { "" }
             }
             channels = LiveParser.parse(text)
-            if (channels.isEmpty()) {
-                titleText.text = "CTV 直播  源加载失败，检查网络或在配置页改源地址"
-            } else {
-                titleText.text = "CTV 直播  共 ${channels.size} 个频道  ·  长按/菜单键收藏"
-            }
+            titleText.text = if (channels.isEmpty()) "  CTV 直播 · 源加载失败"
+                else "  CTV 直播 · ${channels.size} 个频道"
             refreshGroups()
         }
     }
@@ -131,7 +150,26 @@ class LiveActivity : AppCompatActivity() {
         gs.addAll(channels.map { it.group }.distinct())
         groups = gs
         if (!groups.contains(currentGroup)) currentGroup = "全部"
-        groupList.adapter = RowAdapter(groups, big = false)
+        tabRow.removeAllViews(); tabViews.clear()
+        for (g in groups) {
+            val tab = TextView(this).apply {
+                text = g; textSize = 19f; isFocusable = true; isClickable = true
+                setPadding(36, 16, 36, 16)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { rightMargin = 16 }
+            }
+            fun style(focused: Boolean) {
+                val active = g == currentGroup
+                tab.background = pill(when { focused -> "#E50914"; active -> "#3A3F4A"; else -> "#1B1E25" }, 28f)
+                tab.setTextColor(if (focused || active) Color.WHITE else Color.parseColor("#A7ACB5"))
+                tab.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            }
+            style(false)
+            tab.setOnFocusChangeListener { _, f -> style(f) }
+            tab.setOnClickListener { currentGroup = g; refreshGroups(); channelList.requestFocus() }
+            tabRow.addView(tab); tabViews.add(tab)
+        }
         showChannels()
     }
 
@@ -142,9 +180,7 @@ class LiveActivity : AppCompatActivity() {
             "★ 收藏" -> channels.filter { favs.contains(it.url) }
             else -> channels.filter { it.group == currentGroup }
         }
-        channelList.adapter = RowAdapter(shown.map {
-            (if (favs.contains(it.url)) "★ " else "") + it.name
-        }, big = true)
+        channelList.adapter = ChannelAdapter(favs)
     }
 
     private fun play(pos: Int) {
@@ -168,28 +204,43 @@ class LiveActivity : AppCompatActivity() {
 
     override fun onDestroy() { super.onDestroy(); scope.cancel() }
 
-    inner class RowAdapter(private val rows: List<String>, private val big: Boolean) : BaseAdapter() {
-        override fun getCount() = rows.size
-        override fun getItem(pos: Int) = rows[pos]
+    inner class ChannelAdapter(private val favs: Set<String>) : BaseAdapter() {
+        override fun getCount() = shown.size
+        override fun getItem(pos: Int) = shown[pos]
         override fun getItemId(pos: Int) = pos.toLong()
         override fun getView(pos: Int, convertView: android.view.View?, parent: ViewGroup?): android.view.View {
-            val tv = (convertView as? TextView) ?: TextView(this@LiveActivity)
-            tv.text = rows[pos]
-            tv.textSize = if (big) 21f else 19f
-            tv.setTextColor(Color.parseColor("#C9CDD3"))
-            tv.gravity = Gravity.CENTER_VERTICAL
-            tv.setPadding(32, 26, 32, 26)
-            tv.isFocusable = true
-            fun pill(color: String) = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 20f
-                setColor(Color.parseColor(color))
+            val ch = shown[pos]
+            val row = LinearLayout(this@LiveActivity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                isFocusable = true; isClickable = true
+                setPadding(30, 22, 30, 22)
+                background = pill("#15181F", 18f)
             }
-            tv.background = pill("#15181D")
-            tv.setOnFocusChangeListener { v, hasFocus ->
-                v.background = pill(if (hasFocus) "#2E4A62" else "#15181D")
-                (v as TextView).setTextColor(if (hasFocus) Color.WHITE else Color.parseColor("#C9CDD3"))
+            val num = TextView(this@LiveActivity).apply {
+                text = "${pos + 1}"; textSize = 19f; gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#FF6B72")); typeface = Typeface.DEFAULT_BOLD
+                background = pill("#26202A", 12f); setPadding(0, 8, 0, 8)
+                layoutParams = LinearLayout.LayoutParams(96, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-            return tv
+            val name = TextView(this@LiveActivity).apply {
+                text = ch.name; textSize = 22f
+                setTextColor(Color.parseColor("#E8EAED")); setPadding(30, 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val meta = TextView(this@LiveActivity).apply {
+                text = (if (favs.contains(ch.url)) "★  " else "") + ch.group
+                textSize = 16f; setTextColor(Color.parseColor("#7C828C"))
+            }
+            row.addView(num); row.addView(name); row.addView(meta)
+            row.setOnFocusChangeListener { v, f ->
+                v.background = pill(if (f) "#E50914" else "#15181F", 18f)
+                name.setTextColor(Color.WHITE)
+                meta.setTextColor(if (f) Color.parseColor("#FFD7D9") else Color.parseColor("#7C828C"))
+                num.setTextColor(if (f) Color.WHITE else Color.parseColor("#FF6B72"))
+                num.background = pill(if (f) "#B00610" else "#26202A", 12f)
+                if (!f) name.setTextColor(Color.parseColor("#E8EAED"))
+            }
+            return row
         }
     }
 }
